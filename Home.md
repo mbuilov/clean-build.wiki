@@ -1,4 +1,4 @@
-# clean-build build system documentation
+# clean-build documentation
 
 * [Russian](Russian)
 * [English](English)
