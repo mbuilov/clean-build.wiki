@@ -1,4 +1,4 @@
 # clean-build documentation
 
-* [Russian](Russian)
-* [English](English)
+* [Russian](doc_rus)
+* [English](doc_eng)
