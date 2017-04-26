@@ -1,22 +1,22 @@
 # clean-build
 
-Простая, быстрая, [нерекурсивная](http://aegis.sourceforge.net/auug97.pdf), шаблонная, платформонезависимая система сборки, полагающая только на возможности [_Gnu Make_][gmake].
+Простая, быстрая, [нерекурсивная](http://aegis.sourceforge.net/auug97.pdf), шаблонная, платформонезависимая, расширяемая система сборки, полагающая только на возможности [_Gnu Make_][gmake].
 
 ## Содержание
 
-- [Принципы построения](#Принципы-построения)
-- [Основные характеристики](#Основные-характеристики)
-- [Установка](#Установка)
-- [Запуск сборки](#Запуск-сборки)
-- [Примеры правил сборки](#Примеры-правил-сборки)
+- [Принципы построения](#принципы-построения)
+- [Основные характеристики](#основные-характеристики)
+- [Установка](#установка)
+- [Запуск сборки](#запуск-сборки)
+- [Примеры правил сборки](#примеры-правил-сборки)
 
 ### Принципы построения
 
-- __Декларативное описание сценария сборки__
+- __Декларативное описание сценариев сборки__
 
-  Для типовых сценариев в целевом _Makefile_ достаточно указать шаблон и параметры для его инициализации.
+  Для типовых сценариев сборки, в целевом _Makefile_ достаточно указать один из предопределённых шаблонов сборки цели и параметры для его инициализации.
 
-  Также есть возможность написания произвольных правил сборки, используя функционал [_Gnu Make_][gmake] и макросы _clean-build_
+  Также есть возможность создания произвольных шаблонов и правил сборки, используя функционал [_Gnu Make_][gmake] и библиотеку макросов _clean-build_.
 
 - __Нерекурсивность выполнения сборки__
 
@@ -34,14 +34,14 @@
 
   Система сборки минималистична, полагается только на возможности [_Gnu Make_][gmake] и, опционально, _sed_ (например [_Gnu Sed_][gsed]).
 
-  Данные утилиты доступны в нативном виде для всех поддерживаемых платформ: _Windows_, _Linux_, _Solaris_.
+  Данные утилиты доступны в нативном виде для множества платформ, включая поддерживаемые _clean-build_ _Windows_, _Linux_ и _Solaris_.
 
 ### Основные характеристики
 
-- нерекурсивное выполнение сборки
-- массивное распараллеливание выполнения целей, практически не ограниченное масштабирование по количеству процессоров
+- нерекурсивность выполнения сборки
+- массивное распараллеливание создания целей, практически не ограниченное масштабирование по количеству процессоров сборочной платформы
 - модульный, расширяемый дизайн
-- платформо-независимые целевые сценарии сборки
+- платформо-независимые сценарии сборки - используя единый интерфейс шаблонов при платформо-зависимой реализации
 - многоплатформенность, использование только нативных утилит сборочной платформы (для сборки на WINDOWS не нужен слой эмуляции UNIX)
 - возможность указания зависимости выполнения сценариев сборки друг от друга
 - поддержка кросс-компиляции
@@ -50,12 +50,9 @@
 - поддержка генерации в процессе сборки описаний зависимостей исходных текстов от заголовочных файлов (для C/C++)
 - поддержка групповой компиляции нескольких файлов за один вызов компилятора (на WINDOWS для C/C++)
 - встроенные средства для отладки, проверки и трассировки сценариев сборки
-- предопределённые шаблоны для сборки динамических и статических библиотек, исполняемых фалов, модулей ядра и архивов java
-- поддержка произвольных правил генерации нескольких целей за один вызов заданной команды
-- возможность генерации простого batch-файла или shell-скрипта для сборки с нуля без использования [_Gnu Make_][gmake]:
-
-  `make V=1 > build.bat`
-
+- предопределённые шаблоны для сборки динамических и статических библиотек, исполняемых файлов, модулей ядра и архивов java
+- поддержка генерации нескольких целей за один вызов заданной команды
+- возможность создания batch-файла или shell-скрипта для сборки без использования [_Gnu Make_][gmake]: `make V=1 > build.bat`
 - красивый вывод информации о процессе сборки
 
 ### Установка
@@ -75,25 +72,77 @@
 
   `set MTOP=C:\tools\clean-build`
 
-, примеры:
+Также может потребоваться установить переменные `TOP`, `TARGET`, `OS`, `CPU` и др.
 
-- `make distclean`
+Переменные (параметры сборки) можно задавать как непосредственно в строке запуска `make`, так и через переменные окружения.
 
-- `make -j4`
+Переменные из строки запуска `make` имеют больший приоритет как над переменными окружения, так и над переменными и макросами, оределёнными в _Makefile_'ах.
 
-- `make -f dir/Makefile check`
-  или
-  `make -C dir check`
+Пример запуска сборки из командного итерпретатора _cmd.exe_:
 
-- вызов из _bash_ (например под _cygwin_) с заданием параметров сборки:
+  ```cmd
+  C:\User\bitbridge>C:\tools\gnumake-4.2.1-x64.exe MTOP=c:\User\clean-build SED=c:\tools\sed-4.4-x64.exe OS=WINXX CPU=x86 OSVARIANT=WIN7 VS="d:\Program Files (x86)\Microsoft Visual Studio\2017\Community\VC\Tools\MSVC\14.10.25017" WDK="c:\Program Files (x86)\Windows Kits\10" WDK_TARGET="10.0.14393.0" MEMSTACK_INCLUDE=C:\User\memstack MEMSTACK_LIBDIR=C:\User\memstack\lib\$(TARGET_TRIPLET) MEMSTACK_DLLDIR=C:\User\memstack\bin\$(TARGET_TRIPLET) CMN_HEADERS_INCLUDE=C:\User\cmn_headers GTPARSER_INCLUDE=C:\User\gtparser GTPARSER_LIBDIR=C:\User\gtparser\lib\$(TARGET_TRIPLET)
+  ```
+
+Тот же вызов, но из _bash_ (например под _cygwin_):
+
   ```bash
   $ make MTOP=/cygdrive/c/User/clean-build OS=LINUX CPU=x86_64 COMPILER_TYPE=GCC6 NO_STACK_PROTECTOR=1 NO_SANITIZE=1 NO_COVERAGE=1 DLL_PREFIX= DLL_SUFFIX=.dll MEMSTACK_INCLUDE=/cygdrive/c/User/memstack MEMSTACK_LIBDIR='/cygdrive/c/User/memstack/lib/$(TARGET_TRIPLET)' CMN_HEADERS_INCLUDE=/cygdrive/c/User/cmn_headers GTPARSER_INCLUDE=/cygdrive/c/User/gtparser GTPARSER_LIBDIR='/cygdrive/c/User/gtparser/lib/$(TARGET_TRIPLET)'
   ```
 
-- вызов из командного итерпретатора _cmd.exe_ с заданием параметров сборки:
+Чтобы каждый раз, при вызове `make`, не задавать все переменные сборки в командной строке, удобно создать batch-файл или shell-скрипт, выставляющий эти переменные и уже потом запускающий `make`.
+
+Пример batch-файла:
+
   ```cmd
-  C:\User\bitbridge>C:\tools\gnumake-4.2.1-x64.exe MTOP=c:\User\clean-build SED=c:\tools\sed-4.4-x64.exe OS=WINXX CPU=x86 OSVARIANT=WIN7 VS="d:\Program Files (x86)\Microsoft Visual Studio\2017\Community\VC\Tools\MSVC\14.10.25017" WDK="c:\Program Files (x86)\Windows Kits\10" WDK_TARGET="10.0.14393.0" MEMSTACK_INCLUDE=C:\User\memstack MEMSTACK_LIBDIR=C:\User\memstack\lib\$(TARGET_TRIPLET) MEMSTACK_DLLDIR=C:\User\memstack\bin\$(TARGET_TRIPLET) CMN_HEADERS_INCLUDE=C:\User\cmn_headers GTPARSER_INCLUDE=C:\User\gtparser GTPARSER_LIBDIR=C:\User\gtparser\lib\$(TARGET_TRIPLET)
+  setlocal
+  set "MTOP=c:\User\clean-build"
+  set "SED=c:\tools\sed-4.4-x64.exe"
+  set OS=WINXX
+  set CPU=x86
+  set OSVARIANT=WIN7
+  set "VS=d:\Program Files (x86)\Microsoft Visual Studio\2017\Community\VC\Tools\MSVC\14.10.25017"
+  set "WDK=c:\Program Files (x86)\Windows Kits\10"
+  set "WDK_TARGET=10.0.14393.0"
+  set "MEMSTACK_INCLUDE=C:\User\memstack"
+  set "MEMSTACK_LIBDIR=C:\User\memstack\lib\$(TARGET_TRIPLET)"
+  set "MEMSTACK_DLLDIR=C:\User\memstack\bin\$(TARGET_TRIPLET)"
+  set "CMN_HEADERS_INCLUDE=C:\User\cmn_headers"
+  set "GTPARSER_INCLUDE=C:\User\gtparser"
+  set "GTPARSER_LIBDIR=C:\User\gtparser\lib\$(TARGET_TRIPLET"
+  make %*
   ```
+
+Пример shell-скрипта:
+
+  ```bash
+  export MTOP=/cygdrive/c/User/clean-build
+  export OS=LINUX
+  export CPU=x86_64
+  export COMPILER_TYPE=GCC6
+  export NO_STACK_PROTECTOR=1
+  export NO_SANITIZE=1
+  export NO_COVERAGE=1
+  export DLL_PREFIX=
+  export DLL_SUFFIX=.dll
+  export MEMSTACK_INCLUDE=/cygdrive/c/User/memstack
+  export MEMSTACK_LIBDIR='/cygdrive/c/User/memstack/lib/$(TARGET_TRIPLET)'
+  export CMN_HEADERS_INCLUDE=/cygdrive/c/User/cmn_headers
+  export GTPARSER_INCLUDE=/cygdrive/c/User/gtparser
+  export GTPARSER_LIBDIR='/cygdrive/c/User/gtparser/lib/$(TARGET_TRIPLET)'
+  make $*
+  ```
+
+Также, с помощью configure-подобного скрипта, можно создать конфигурационный _Makefile_, подключаемый во все _Makefile_'ы проекта.
+
+Например, для запуска сборки вне зависимости от текущей директории, каждый _Makefile_ проекта может начинаться со строки
+
+  ```make
+  include $(dir $(lastword $(MAKEFILE_LIST)))../top.mk
+  ```
+
+  Где `../top.mk` - это путь от директории выполняемого _Makefile_ до конфигурационного `top.mk`, расположенного в корневой директории проекта.
+
 
 -----------------------------------------------------
 
