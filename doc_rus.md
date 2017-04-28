@@ -129,14 +129,14 @@ make $*
 
 Например, _Makefile_ проекта может начинаться со строки
 
-```make
+```makefile
 include $(dir $(lastword $(MAKEFILE_LIST)))../top.mk
 ```
 
 Где `../top.mk` - это путь от текущего _Makefile_ до конфигурационного `top.mk`, расположенного в родительской директории.
 
 Например, если `top.mk` находится в корневой директории проекта, он может содержать следующие строки:
-```make
+```makefile
 # project root directory
 TOP := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 
@@ -163,7 +163,7 @@ endif
 
 #### _Сборка статической библиотеки_
 
-```make
+```makefile
 include $(MTOP)/c.mk
 LIB     := my_lib
 SRC     := my_source1.c my_source2.c
@@ -185,7 +185,7 @@ $(DEFINE_TARGETS)
 
 В случае кросс-компиляции, архитектура сборочной улититы соответствует архитектуре сборочной машины и может отличаться от архитектуры собираемых исполняемых файлов.
 
-```make
+```makefile
 TOOL_MODE := 1
 include $(MTOP)/c.mk
 EXE := my_tool
@@ -206,7 +206,7 @@ $(DEFINE_TARGETS)
 
 Для генерации произвольных файлов нужно определить правила их генерации и добавить генерируемые файлы в сборку - через вызов макроса _clean-build_ `ADD_GENERATED`.
 
-```make
+```makefile
 include $(MTOP)/defs.mk
 MY_GENERATED := $(GEN_DIR)/my_dir/my_file.txt
 $(call ADD_GENERATED,$(MY_GENERATED))
@@ -220,7 +220,7 @@ $(DEFINE_TARGETS)
 
 1) Включение
 
-   ```make
+   ```makefile
    $(MTOP)/defs.mk
    ```
    добавляет описание стандартных функций и определений _clean-build_.
@@ -228,7 +228,7 @@ $(DEFINE_TARGETS)
    Вообще, включение любого набора шаблонов _clean-build_ (например упоминаемый ранее `$(MTOP)/c.mk`) также включает и `$(MTOP)/defs.mk`.
 
 2) Строка
-   ```make
+   ```makefile
    MY_GENERATED := $(GEN_DIR)/my_dir/my_file.txt
    ```
    задаёт имя генерируемого файла.
@@ -242,7 +242,7 @@ $(DEFINE_TARGETS)
    Система сбоки позволяет создавать файлы только в директориях `$(GEN_DIR)` (исходные тексты), `$(LIB_DIR)` (библиотеки), `$(BIN_DIR)` (исполняемые файлы) или `$(OBJ_DIR)` (объектные файлы).
 
 3) Вызов
-   ```make
+   ```makefile
    $(call ADD_GENERATED,$(MY_GENERATED))
    ```
    добавляет генерируемые файлы (т.е. `$(GEN_DIR)/my_dir/my_file.txt`) в сборку:
@@ -250,7 +250,7 @@ $(DEFINE_TARGETS)
    - при выполнении `make clean` сгенерённые файлы будут удалены (за исключением директорий)
 
 4) строка
-   ```make
+   ```makefile
    $(MY_GENERATED): MY_OPTIONS := my_options
    ```
    определяет _target-specific_ (связанную с целью) переменную `MY_OPTIONS` со значением `my_options`.
@@ -264,7 +264,7 @@ $(DEFINE_TARGETS)
    Поэтому переменные нужно привязывать к цели сборки - имена целей сборки всегда уникальны, что контролируется самим [Gnu Make][gmake].
 
 5) следующие две строки определяют правило сборки файла `$(MY_GENERATED)`
-   ```make
+   ```makefile
    $(MY_GENERATED): $(call GET_TOOL,my_tool) $(VPREFIX)my_source.txt
        $(call ospath,$<) $(MY_OPTIONS) -o $(call ospath,$(word 2,$^))
    ```
@@ -286,7 +286,7 @@ $(DEFINE_TARGETS)
    - Вторая строка (начинающаяся с символа табуляции) определяет метод генерации файла.
 
      Здесь:
-     ```make
+     ```makefile
          $(call ospath,$<) $(MY_OPTIONS) -o $(call ospath,$(word 2,$^))
      ```
 
@@ -320,21 +320,57 @@ $(DEFINE_TARGETS)
 
 Имена генерируемыех файлов, при этом, должны содержать некоторую общую часть - шаблон, например общий путь к родительской директории.
 
-Для решения этой проблемы, в _clean-build_ определён макрос `MULTI_TARGET`.
+Рассмотрим пример генерации файлов `$(GEN_DIR)/t1`, `$(GEN_DIR)/t2` и `$(GEN_DIR)/t3`, зависящих от файла `prereq.txt` с помощью команды `$(my_gen_cmd)`:
 
-   ```make
-   include $(MTOP)/defs.mk
-   MY_OPTIONS := my_options
-   MY_GENERATED := $(addprefix $(GEN_DIR)/my_dir/,my_file1.txt my_file2.txt)
-   $(call MULTI_TARGET,$(MY_GENERATED),$(call GET_TOOL,my_tool) $(VPREFIX)my_source.txt,$$(call \
-    ospath,$$<) $(MY_OPTIONS) -o $(VPREFIX)my_source.txt)
-   $(DEFINE_TARGETS)
-   ```
+```makefile
+include $(MTOP)/defs.mk
 
-   Макрос `MULTI_TARGET`, определённый в `$(MTOP)/defs.mk`, принимает 3 аргумента:
-   1) список генерируемых файлов              -- `$(MY_GENERATED)`
-   2) список зависимостей генерируемых файлов -- `$(call GET_TOOL,my_tool) $(VPREFIX)my_source.txt`
-   3) правило генерации файлов                -- `$$(call ospath,$$<) $(MY_OPTIONS) -o $(VPREFIX)my_source.txt`
+define my_gen_cmd
+$(if $(VERBOSE),,@)$(call ECHO,1) > $(call ospath,$(word 1,$1))
+$(if $(VERBOSE),,@)$(call ECHO,2) > $(call ospath,$(word 2,$1))
+$(if $(VERBOSE),,@)$(call ECHO,3) > $(call ospath,$(word 3,$1))
+endef
+
+MY_GENERATED := $(GEN_DIR)/t1 $(GEN_DIR)/t2 $(GEN_DIR)/t3
+
+$(MY_GENERATED): GENERATED := $(MY_GENERATED)
+$(call ADD_GENERATED,$(MY_GENERATED))
+
+%/t1 %/t2 %/t3: $(VPREFIX)prereq.txt
+    $(call SUP,MGEN,$(GENERATED))$(call my_gen_cmd,$(GENERATED))
+
+$(DEFINE_TARGETS)
+```
+
+В общем случае, при таком подходе есть несколько неудобных моментов:
+* во-первых, нужно выделять шаблон из имён файлов,
+* во-вторых, имена создаваемых файлов нужно запоминать в _target-specific_-переменной, т.к. автоматическая переменная `$@` будет содержать имя только первого создаваемого файла,
+* и в-третьих, создаётся шаблонное правило, которое будет проверяться для каждого файла, для которого явно не определено правило создания, что негативно повлияет на скорость сборки.
+
+Для решения этих проблем, в _clean-build_ определён макрос `MULTI_TARGET`.
+
+```makefile
+include $(MTOP)/defs.mk
+
+define my_gen_cmd
+$(if $(VERBOSE),,@)$(call ECHO,1) > $(call ospath,$(word 1,$1))
+$(if $(VERBOSE),,@)$(call ECHO,2) > $(call ospath,$(word 2,$1))
+$(if $(VERBOSE),,@)$(call ECHO,3) > $(call ospath,$(word 3,$1))
+endef
+
+MY_GENERATED := $(GEN_DIR)/t1 $(GEN_DIR)/t2 $(GEN_DIR)/t3
+
+$(call MULTI_TARGET,$(MY_GENERATED),prereq.txt,$$(call my_gen_cmd,$(MY_GENERATED)))
+
+$(DEFINE_TARGETS)
+```
+
+Макрос `MULTI_TARGET`, определённый в `$(MTOP)/defs.mk`, принимает 3 аргумента:
+1) список генерируемых файлов - `$(MY_GENERATED)`
+2) список зависимостей генерируемых файлов - `prereq.txt`
+3) правило генерации файлов - `$$(call my_gen_cmd,$(MY_GENERATED))`
+
+
 
    Перед вызовом макроса `MULTI_TARGET`, вычисляется каждый из передаваемых ему аргументов.
    Так как правило генерации файлов, передаваемое 3-им аргументом, будет раскрыто дважды -- первый раз перед вызовом `MULTI_TARGET`, второй -- во время выполнения правила, то обращение к `$(ospath)` и переменной `$<` экранировано двойным `$$`.
@@ -855,4 +891,3 @@ $(DEFINE_TARGETS)
 [gmake]: <https://www.gnu.org/software/make>
 [gsed]: <https://www.gnu.org/software/sed>
 [cb]: <https://github.com/mbuilov/clean-build>
-
